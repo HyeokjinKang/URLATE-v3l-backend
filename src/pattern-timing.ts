@@ -17,8 +17,7 @@ const toNumber = (value: unknown, fallback = 0) => {
 
 const minorVersion = (pattern: Record<string, unknown>) => {
   const information = pattern.information as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   const minor = parseInt(
     String(information?.version ?? "1.0").split(".")[1] ?? "0",
     10,
