@@ -162,6 +162,19 @@ const sameCounts = (a: JudgeCounts, b: JudgeCounts) =>
   a.miss === b.miss &&
   a.bullet === b.bullet;
 
+/** Drops resume rows with no pause before them, which older clients log when play first starts from the resume prompt. */
+const dropOrphanResumes = (events: ReplayEvent[]) => {
+  let paused = false;
+  return events.filter((event) => {
+    if (event.kind === "pause") paused = true;
+    else if (event.kind === "resume") {
+      if (!paused) return false;
+      paused = false;
+    }
+    return true;
+  });
+};
+
 /** Splits the play into stretches where the song was running, dropping events logged while paused. */
 const playingStretches = (events: ReplayEvent[]) => {
   const stretches: ReplayEvent[][] = [];
@@ -248,8 +261,9 @@ export const checkReplay = ({
   durationMs,
   session,
 }: ReplayCheckInput): ReplayCheckFailure | null => {
-  const events = parseEvents(record);
-  if (typeof events === "string") return events;
+  const parsed = parseEvents(record);
+  if (typeof parsed === "string") return parsed;
+  const events = dropOrphanResumes(parsed);
   const settings = parseSettings(record);
   if (settings.patternHash !== chart.hash) return "chart";
 
