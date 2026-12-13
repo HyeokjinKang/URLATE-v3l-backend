@@ -6,6 +6,7 @@ import config from "./config";
 import {
   BunnyZone,
   deleteObject,
+  getObject,
   listObjects,
   putObject,
 } from "./services/bunny-storage";
@@ -376,6 +377,39 @@ export const writeReplayLog = async (
   if (storage) flushReplayLogs().catch((err) => signale.error(err));
   return true;
 };
+
+// ---- Re-verification --------------------------------------------------------
+
+const UNVERIFIED_PATH =
+  /^(\d{4}-\d{2}-\d{2})\/unverified\/([A-Za-z0-9_-]{1,255}\.[A-Za-z0-9_-]{1,255}\.\d{1,16}\.json)$/;
+
+/** The verified path for `{YYYY-MM-DD}/unverified/{name}.json`, or null for any other path. */
+export const verifiedCounterpart = (rel: string) => {
+  const match = UNVERIFIED_PATH.exec(rel);
+  return match ? `${match[1]}/verified/${match[2]}` : null;
+};
+
+const requireStorage = () => {
+  if (!storage) throw new Error("replayStorage is not configured.");
+  return storage;
+};
+
+/** Reads a stored log, or null when it does not exist. */
+export const readStoredReplayLog = async (rel: string) => {
+  const body = await getObject(requireStorage(), remotePath(rel));
+  return body ? (JSON.parse(body.toString("utf8")) as unknown) : null;
+};
+
+export const putStoredReplayLog = (rel: string, envelope: unknown) =>
+  putObject(
+    requireStorage(),
+    remotePath(rel),
+    new Uint8Array(Buffer.from(JSON.stringify(envelope))),
+    "application/json",
+  );
+
+export const deleteStoredReplayLog = (rel: string) =>
+  deleteObject(requireStorage(), remotePath(rel));
 
 export const cleanupReplayLogs = async () => {
   const days = retentionDays();

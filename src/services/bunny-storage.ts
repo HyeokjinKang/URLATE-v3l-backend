@@ -33,6 +33,20 @@ export const putObject = async (
   if (!response.ok) throw fail(response.status);
 };
 
+/** null when the object does not exist. */
+export const getObject = async (
+  zone: BunnyZone,
+  objectPath: string,
+): Promise<Buffer | null> => {
+  const response = await fetch(objectUrl(zone, objectPath), {
+    headers: { AccessKey: zone.accessKey },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw fail(response.status);
+  return Buffer.from(await response.arrayBuffer());
+};
+
 /** A path ending with "/" deletes the directory and everything under it. */
 export const deleteObject = async (zone: BunnyZone, objectPath: string) => {
   const response = await fetch(objectUrl(zone, objectPath), {
