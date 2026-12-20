@@ -3,6 +3,7 @@ import path from "path";
 import signale from "signale";
 
 import config from "./config";
+import { summarizeCursorTrack } from "./replay-cursor";
 import {
   BunnyZone,
   deleteObject,
@@ -324,6 +325,7 @@ export const replayEnvelope = (
     SUBMITTED_FIELDS.map((key) => [key, body[key] ?? null]),
   ),
   session,
+  cursor: summarizeCursorTrack(body.record),
   replay: body.record ?? null,
 });
 
