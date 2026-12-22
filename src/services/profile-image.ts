@@ -111,6 +111,7 @@ export const isAllowedImage = async (buffer: Buffer): Promise<boolean> => {
 
 export const encodeImage = (buffer: Buffer, type: ProfileImageType) =>
   sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS })
+    .autoOrient()
     .resize(RESIZE[type])
     .flatten({ background: "#ffffff" })
     .webp({ quality: 70, effort: 6 })
