@@ -36,7 +36,7 @@ One-off maintenance scripts live in `src/scripts/` and run from `dist/scripts/` 
 
 ### Deployment
 
-The `Deploy` workflow is started by hand. It builds the project, copies it to the server with rsync, and reloads it with pm2.
+The `Build and Deploy` workflow is started by hand. It builds the project, copies it to the server with rsync, and reloads it with pm2.
 
 ### Security
 

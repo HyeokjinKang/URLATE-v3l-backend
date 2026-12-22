@@ -26,24 +26,21 @@ CREATE INDEX idx_trackrecords_board
 
 -- Personal best lookup.
 --   GET /trackRecords/:nickname   WHERE nickname = ? AND isBest = 1
---   GET /record/:filename/:nickname
 CREATE INDEX idx_trackrecords_user_best
   ON trackRecords (nickname, isBest, filename, difficulty);
 
 -- Personal best by rating.
---   GET /bestRecords/:nickname  WHERE nickname = ? AND rating <> 0 ORDER BY rating DESC
 --   Looking up the best rating for the same track/difficulty on record submission
 CREATE INDEX idx_trackrecords_user_rating
   ON trackRecords (nickname, filename, difficulty, rating);
 
 -- Rated records of one user.
---   GET /bestRecords/:nickname  WHERE nickname = ? AND rating <> 0
+--   GET /bestRecords/:nickname  WHERE nickname = ? AND rating <> 0 ORDER BY difficulty DESC, rating DESC
 CREATE INDEX idx_trackrecords_user_rated
   ON trackRecords (nickname, rating);
 
--- Single-record lookup and recent play list.
---   GET /record/:index          WHERE index = ?
---   GET /recentPlays/:uid       WHERE index IN (...)
+-- Recent play list.
+--   GET /recentPlays/nickname/:nickname  WHERE index IN (...)
 -- index is uuid-based with no duplicates, so UNIQUE is correct.
 -- Creating UNIQUE fails if existing data already has duplicates -- check first with:
 --   SELECT `index`, COUNT(*) c FROM trackRecords GROUP BY `index` HAVING c > 1;
@@ -55,7 +52,7 @@ CREATE UNIQUE INDEX idx_trackrecords_index
 -- ---------------------------------------------------------------------------
 
 -- Used by nearly every route that looks up by the session's userid.
---   GET /user, /auth/status, /profile/:uid, /recentPlays/:uid, achievement processing, etc.
+--   GET /user, /auth/status, /profile/:uid, achievement processing, etc.
 CREATE UNIQUE INDEX idx_users_userid ON users (userid);
 
 -- Routes that look up by nickname.

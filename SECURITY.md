@@ -77,11 +77,17 @@ proxy_set_header Host              $host;
 
 ## 5. Rate limiting
 
-Redis 기반 IP별 rate limit이 적용되어 있습니다.
+Redis 기반 rate limit이 적용되어 있습니다.
 
 - 전역: IP당 분당 600회
-- `/auth/login`: 5분당 20회
-- `/coupon`: 5분당 30회
+- `/auth/state`: IP당 5분당 60회
+- `/auth/login`: IP당 5분당 20회
+- `/coupon`: IP당 5분당 30회
+- `/playRecord`: IP당 분당 30회, 계정당 시간당 40회
+- 프로필 이미지 업로드: 계정당 분당 10회
+
+프론트엔드 서버가 대신 보내는 요청은 `X-URLATE-Service-Key`가 유효할 때
+`X-URLATE-Visitor-IP`의 방문자 주소로 셉니다.
 
 프록시가 여러 대의 백엔드로 로드밸런싱하더라도 카운터는 Redis에서 공유됩니다.
 정확한 IP 식별을 위해 프록시의 `X-Forwarded-For` 전달이 필요합니다.
@@ -121,22 +127,27 @@ Redis 클라이언트는 `disableOfflineQueue`로 동작합니다. 연결이 끊
 
 ## 9. project secret
 
-`project.secretKey`는 프론트엔드 서버가 백엔드의 프로필 이미지 갱신
-(`PUT /profile/picture`, `PUT /profile/background`)을 호출할 때 쓰는 서버 간
-자격 증명입니다.
+`project.secretKey`는 세 서버가 서로를 확인할 때 쓰는 서버 간 자격 증명입니다.
+
+- 프론트엔드 서버는 `X-URLATE-Service-Key` 헤더에 담아 방문자 IP를 전달할 자격을
+  증명합니다.
+- 백엔드는 게임 서버의 `POST /emit/achievement`를 호출할 때 본문의 `secret`으로
+  보냅니다.
 
 - 이 값은 **서버끼리만** 공유해야 하며 브라우저로 내려보내면 안 됩니다.
 - 비교는 `crypto.timingSafeEqual` 기반입니다(`src/secret.ts`).
-- `alias`/`banner`처럼 사용자가 직접 바꾸는 값은 secret이 아니라 **세션**으로
-  인가합니다. 두 요소는 secret만으로 임의 userid를 지정할 수 없습니다.
+- 프로필, 설정처럼 사용자가 직접 바꾸는 값은 secret이 아니라 **세션**으로
+  인가합니다. secret만으로 임의 userid를 지정할 수 없습니다.
 - 노출이 의심되면 세 저장소(백엔드/프론트엔드/게임 서버)의 설정을 동시에
   교체해야 합니다.
 
 ## 10. 리플레이 로그 보존
 
-`/playRecord`는 플레이당 리플레이 로그 파일 하나를 `logs/` 아래에 남깁니다.
+`/playRecord`는 플레이당 리플레이 로그 파일 하나를 `logs-pending/`에 쓰고, 5분마다
+`replayStorage`로 지정한 BunnyCDN 스토리지 존으로 옮깁니다. `replayStorage`가 없으면
+`logs-pending/`에만 남습니다.
 
-- 기본 보관 기간은 14일이며 매일 04:30에 만료분을 삭제합니다.
+- 기본 보관 기간은 30일이며 매일 04:30에 만료분을 삭제합니다.
 - `project.replayLogRetentionDays`로 조정할 수 있고, `0`이면 로그를 남기지
   않습니다.
 - 로그에는 닉네임과 플레이 입력이 포함되므로, 별도 백업을 두는 경우 같은
@@ -144,12 +155,9 @@ Redis 클라이언트는 `disableOfflineQueue`로 동작합니다. 연결이 끊
 
 ## 11. 알려진 잔여 리스크
 
-- **점수(record) 무결성**: `/playRecord`는 판정 카운트/정확도/랭크의 서버측
-  정합성 검증과 점수 상한 검증을 수행하지만, 최종 점수 값 자체는 여전히
-  클라이언트 계산값입니다. 완전한 치팅 방지에는 입력 리플레이 재생을 통한
-  서버 권위 점수 재계산이 필요하며, 이는 후속 과제입니다.
+- **점수(record) 무결성**: `/playRecord`는 리플레이 로그를 채보와 대조해 판정, 점수,
+  콤보를 다시 계산하고 플레이 시간을 게임 서버 기록과 비교합니다. 리플레이 자체는
+  클라이언트가 만들므로, 채보에 맞춰 정교하게 위조한 입력까지는 걸러내지 못합니다.
 - **쿠키 도메인 범위**: 세션 쿠키가 상위 도메인 전체로 열려 있어, 서브도메인
   하나가 장악되면 세션이 함께 노출됩니다. Origin 검증이 한 겹 더 있지만
   같은 상위 도메인 안의 오리진은 걸러내지 못합니다.
-- **`/ranking` 응답의 userid**: Google `sub`가 그대로 노출됩니다. 이 값은
-  `/profile/:uid`의 공개 키이기도 해 현재 구조상 준공개 식별자입니다.
