@@ -64,7 +64,6 @@
     "accessKey": "Storage Zone Password"
   },
   "google": {
-    "clientId": "GOOGLE CLIENT ID",
-    "clientSecret": "GOOGLE CLIENT SECRET"
+    "clientId": "GOOGLE CLIENT ID"
   }
 }

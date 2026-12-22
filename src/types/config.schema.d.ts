@@ -68,7 +68,7 @@ export interface Project {
    */
   replayLogRetentionDays?: number;
   /**
-   * 이 서버 앞에 있는 신뢰할 수 있는 프록시의 홉 수입니다. X-Forwarded-For에서 뒤로부터 이 개수만큼을 건너뛴 주소를 클라이언트 주소로 씁니다. 실제 홉 수와 정확히 맞춰야 합니다. 적으면 레이트리밋이 프록시 주소 하나에 묶이고, 많으면 클라이언트가 헤더로 주소를 위조할 수 있습니다. 설정하지 않으면 CDN + 리버스 프록시 2홉으로 간주합니다.
+   * 이 서버 앞에 있는 신뢰할 수 있는 프록시의 홉 수입니다. X-Forwarded-For에서 뒤로부터 이 개수만큼을 건너뛴 주소를 클라이언트 주소로 씁니다. 실제 홉 수와 정확히 맞춰야 합니다. 적으면 레이트리밋이 프록시 주소 하나에 묶이고, 많으면 클라이언트가 헤더로 주소를 위조할 수 있습니다. 설정하지 않으면 리버스 프록시 1홉으로 간주합니다.
    */
   trustProxy?: number;
 }
@@ -160,7 +160,7 @@ export interface Cache {
  */
 export interface CacheTTL {
   /**
-   * 곡 목록(/tracks, /track) 캐시 TTL입니다.
+   * 곡 목록(/tracks) 캐시 TTL입니다.
    */
   tracks?: number;
   /**
@@ -266,8 +266,4 @@ export interface GoogleAPI {
    * Google API 클라이언트 ID입니다.
    */
   clientId: string;
-  /**
-   * Google API 클라이언트 Secret Key입니다.
-   */
-  clientSecret: string;
 }
