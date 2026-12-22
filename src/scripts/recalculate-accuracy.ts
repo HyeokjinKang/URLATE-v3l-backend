@@ -1,12 +1,12 @@
 import signale from "signale";
 
+import { clearCaches } from "../cache";
 import { knex } from "../db";
 import { evaluateJudges, parseJudgeString } from "../judgement";
 import { rebuild as rebuildRatingIndex } from "../rating-index";
 import { redisClient } from "../redis";
 
 const MEDAL_CLEAR = 1;
-const CACHE_PATTERNS = ["cache:v1:*", "cachegrp:v1:*"];
 
 const apply = process.argv.includes("--apply");
 
@@ -199,17 +199,6 @@ const recalculateUser = async (
     .catch((err) => {
       if (!(err instanceof DryRun)) throw err;
     });
-};
-
-const clearCaches = async () => {
-  for (const pattern of CACHE_PATTERNS) {
-    for await (const batch of redisClient.scanIterator({
-      MATCH: pattern,
-      COUNT: 1000,
-    })) {
-      if (batch.length) await redisClient.del(batch);
-    }
-  }
 };
 
 const main = async () => {

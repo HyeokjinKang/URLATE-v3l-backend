@@ -190,3 +190,14 @@ export const invalidateGroup = async (group: string) => {
     signale.error(err);
   }
 };
+
+export const clearCaches = async () => {
+  for (const prefix of [PREFIX, GROUP_PREFIX]) {
+    for await (const batch of redisClient.scanIterator({
+      MATCH: `${prefix}*`,
+      COUNT: 1000,
+    })) {
+      if (batch.length) await redisClient.del(batch);
+    }
+  }
+};
