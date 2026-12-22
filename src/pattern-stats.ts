@@ -3,6 +3,13 @@ import signale from "signale";
 import config from "./config";
 import { knex } from "./db";
 import { JudgeCounts } from "./judgement";
+import {
+  END_MARGIN_BEATS,
+  END_TRIGGER,
+  holdTickCount,
+  SCORE_BASE,
+  toNumber,
+} from "./pattern-rules";
 
 export interface PatternStats {
   notes: number;
@@ -14,19 +21,8 @@ export interface PatternStats {
 }
 
 const PATTERN_TIMEOUT_MS = 5000;
-const END_TRIGGER = 6;
-const END_MARGIN_BEATS = 2;
 const MIN_RATE = 0.5;
 const MAX_RATE = 2;
-const SCORE_BASE = 100_000_000;
-
-const holdTickCount = (duration: number) =>
-  Math.max(Math.ceil(duration) - 1, 0) + 2;
-
-const toNumber = (value: unknown, fallback = 0) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-};
 
 export const computePatternStats = (pattern: unknown): PatternStats | null => {
   if (!pattern || typeof pattern !== "object") return null;
