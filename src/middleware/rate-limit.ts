@@ -36,10 +36,14 @@ export const rateLimit =
     }
     try {
       const key = `ratelimit:${options.prefix}:${options.key?.(req) || clientKey(req)}`;
-      const count = await redisClient.incr(key);
-      if (count === 1) {
-        await redisClient.expire(key, options.windowSec);
-      }
+      const [, count] = await redisClient
+        .multi()
+        .set(key, 0, {
+          expiration: { type: "EX", value: options.windowSec },
+          condition: "NX",
+        })
+        .incr(key)
+        .execTyped();
       if (count > options.max) {
         res
           .status(429)
