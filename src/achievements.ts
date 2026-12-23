@@ -94,46 +94,11 @@ const achievedIndex = async (context: string, data?: Data) => {
   return index;
 };
 
-const runObserver = async (userid: string, context: string, data?: Data) => {
-  const userData = await knex("users")
-    .select("achievements", "ownedAlias", "banner", "alias")
-    .where("userid", userid);
-  if (!userData.length) {
-    signale.debug(`Achievement observer got unknown userid ${userid}.`);
-    return;
-  }
-  const achievements = new Set(
-    parseJson<number[]>(userData[0].achievements) ?? [],
-  );
-
-  const index: number[] = await achievedIndex(context, data);
-
-  // RANK reprocesses every achievement to keep aliases in sync, but only
-  // notifies for the newly unlocked ones.
-  let filteredIndex: number[];
-  let newAchievements: number[];
-
-  if (context === "RANK") {
-    filteredIndex = index;
-    newAchievements = index.filter((e) => !achievements.has(e));
-  } else {
-    filteredIndex = index.filter((e) => !achievements.has(e));
-    newAchievements = filteredIndex;
-  }
-
-  // RANK reclaims a title when a player drops out, so it reaches the alias
-  // adjustment below even with an empty list.
-  if (context !== "RANK" && !filteredIndex.length) return;
-
-  const achievementsList: Array<Achievement> = [];
-  for (const i of newAchievements) {
-    knex("achievements")
-      .where("index", i)
-      .increment("count")
-      .catch((err: Error) => signale.error(err));
-    achievements.add(i);
-    // TODO: Find more elegant way to get i18n-ed data
-    const achievement = await getOrSet<Achievement[]>(
+// TODO: Find more elegant way to get i18n-ed data
+const loadAchievements = async (index: number[]) => {
+  const loaded = new Map<number, Achievement>();
+  for (const i of index) {
+    const [achievement] = await getOrSet<Achievement[]>(
       "achievements",
       keys.achievement(i),
       () =>
@@ -141,72 +106,114 @@ const runObserver = async (userid: string, context: string, data?: Data) => {
           .select("title_ko", "title_en", "detail_ko", "detail_en", "rewards")
           .where("index", i),
     );
-    achievementsList.push(achievement[0]);
+    loaded.set(i, achievement);
   }
+  return loaded;
+};
 
-  // Reward
-  const ownedAlias = new Set(parseJson<number[]>(userData[0].ownedAlias) ?? []);
-  const banner = new Set(parseJson<string[]>(userData[0].banner) ?? []);
-  let selectedAlias = Number(userData[0].alias);
-  if (context === "RANK") {
-    for (const alias of RANK_ALIASES) ownedAlias.delete(alias);
-    if (index.includes(idDB.TOP_1)) ownedAlias.add(11);
-    else if (index.includes(idDB.TOP_10)) ownedAlias.add(10);
-    else if (index.includes(idDB.TOP_50)) ownedAlias.add(9);
-    else if (index.includes(idDB.TOP_100)) ownedAlias.add(8);
-    if (
-      RANK_ALIASES.includes(selectedAlias) &&
-      !ownedAlias.has(selectedAlias)
-    ) {
-      // pop() returns undefined on an empty set, which knex would reject with
-      // "Undefined binding" -- fall back to the default title (0).
-      selectedAlias = Array.from(ownedAlias).pop() ?? 0;
+/** Reads and writes the user under a row lock, and returns the newly unlocked achievements. */
+const unlockAchievements = (
+  userid: string,
+  context: string,
+  index: number[],
+  loaded: Map<number, Achievement>,
+) =>
+  knex.transaction(async (trx) => {
+    const [user] = await trx("users")
+      .select("achievements", "ownedAlias", "banner", "alias")
+      .where("userid", userid)
+      .forUpdate();
+    if (!user) {
+      signale.debug(`Achievement observer got unknown userid ${userid}.`);
+      return { unlocked: [], isUpdated: false };
     }
-  }
-  for (const achievement of achievementsList) {
-    const rewards = parseJson<[string, string | number][]>(achievement.rewards);
-    if (!Array.isArray(rewards)) continue;
-    for (const reward of rewards) {
-      if (reward[0] === "alias" && context !== "RANK") {
-        const aliasId = Number(reward[1]);
-        if (Number.isInteger(aliasId)) ownedAlias.add(aliasId);
-      } else if (reward[0] === "reward") {
-        // Not implemented yet.
-      } else if (reward[0] === "banner") {
-        if (typeof reward[1] === "string") banner.add(reward[1]);
+    const achievements = new Set(parseJson<number[]>(user.achievements) ?? []);
+    const ownedAlias = new Set(parseJson<number[]>(user.ownedAlias) ?? []);
+    const banner = new Set(parseJson<string[]>(user.banner) ?? []);
+    const before = [achievements, ownedAlias, banner].map((set) =>
+      JSON.stringify([...set]),
+    );
+    let selectedAlias = Number(user.alias);
+
+    const unlocked = index.filter((i) => !achievements.has(i));
+    for (const i of unlocked) achievements.add(i);
+
+    // Reward
+    if (context === "RANK") {
+      for (const alias of RANK_ALIASES) ownedAlias.delete(alias);
+      if (index.includes(idDB.TOP_1)) ownedAlias.add(11);
+      else if (index.includes(idDB.TOP_10)) ownedAlias.add(10);
+      else if (index.includes(idDB.TOP_50)) ownedAlias.add(9);
+      else if (index.includes(idDB.TOP_100)) ownedAlias.add(8);
+      if (
+        RANK_ALIASES.includes(selectedAlias) &&
+        !ownedAlias.has(selectedAlias)
+      ) {
+        // pop() returns undefined on an empty set, which knex would reject with
+        // "Undefined binding" -- fall back to the default title (0).
+        selectedAlias = Array.from(ownedAlias).pop() ?? 0;
       }
     }
+    for (const i of unlocked) {
+      const rewards = parseJson<[string, string | number][]>(
+        loaded.get(i)?.rewards,
+      );
+      if (!Array.isArray(rewards)) continue;
+      for (const reward of rewards) {
+        if (reward[0] === "alias" && context !== "RANK") {
+          const aliasId = Number(reward[1]);
+          if (Number.isInteger(aliasId)) ownedAlias.add(aliasId);
+        } else if (reward[0] === "reward") {
+          // Not implemented yet.
+        } else if (reward[0] === "banner") {
+          if (typeof reward[1] === "string") banner.add(reward[1]);
+        }
+      }
+    }
+
+    const after = [achievements, ownedAlias, banner].map((set) =>
+      JSON.stringify([...set]),
+    );
+    const isAliasChanged = selectedAlias !== Number(user.alias);
+    const isUpdated =
+      isAliasChanged || after.some((value, i) => value !== before[i]);
+    if (isUpdated) {
+      await trx("users")
+        .update({
+          achievements: after[0],
+          ownedAlias: after[1],
+          banner: after[2],
+          ...(isAliasChanged && { alias: selectedAlias }),
+        })
+        .where("userid", userid);
+    }
+    return { unlocked, isUpdated };
+  });
+
+const runObserver = async (userid: string, context: string, data?: Data) => {
+  const index = await achievedIndex(context, data);
+
+  // RANK reclaims a title when a player drops out, so it runs even with an
+  // empty list.
+  if (context !== "RANK" && !index.length) return;
+
+  const loaded = await loadAchievements(index);
+  const { unlocked, isUpdated } = await unlockAchievements(
+    userid,
+    context,
+    index,
+    loaded,
+  );
+  if (isUpdated) await invalidate(keys.profile(userid), keys.user(userid));
+
+  for (const i of unlocked) {
+    knex("achievements")
+      .where("index", i)
+      .increment("count")
+      .catch((err: Error) => signale.error(err));
   }
 
-  const updated = {
-    achievements: JSON.stringify(Array.from(achievements)),
-    ownedAlias: JSON.stringify(Array.from(ownedAlias)),
-    banner: JSON.stringify(Array.from(banner)),
-    ...(selectedAlias !== Number(userData[0].alias) && {
-      alias: selectedAlias,
-    }),
-  };
-
-  const unchanged =
-    updated.achievements ===
-      JSON.stringify(parseJson<number[]>(userData[0].achievements) ?? []) &&
-    updated.ownedAlias ===
-      JSON.stringify(parseJson<number[]>(userData[0].ownedAlias) ?? []) &&
-    updated.banner ===
-      JSON.stringify(parseJson<string[]>(userData[0].banner) ?? []) &&
-    updated.alias === undefined;
-  if (unchanged && !achievementsList.length) return;
-
-  if (!unchanged) {
-    await knex("users")
-      .update(updated)
-      .where("userid", userid)
-      .catch((err: Error) => {
-        signale.error(err);
-      });
-
-    await invalidate(keys.profile(userid), keys.user(userid));
-  }
+  const achievementsList = unlocked.flatMap((i) => loaded.get(i) ?? []);
 
   if (achievementsList.length > 0) {
     fetch(`${config.project.game}/emit/achievement`, {
