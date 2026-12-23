@@ -3,6 +3,7 @@
  * public/modules/utils.js judge a live play. Keep the two in step.
  */
 import { chartTiming, ChartNote, ReplayChart } from "./pattern-chart";
+import { END_MARGIN_BEATS, holdTickCount, SCORE_BASE } from "./pattern-rules";
 import { rateFactor } from "./pattern-stats";
 
 export interface JudgeEvent {
@@ -45,8 +46,6 @@ const PRESS_WINDOW_FRAMES = 18;
 const RELEASE_LATE_FRAMES = 16;
 const HOLD_NOTE = 2;
 const WHEEL_NOTE = 1;
-const SCORE_BASE = 100_000_000;
-const END_MARGIN_BEATS = 2;
 
 /** One frame either side: the judged and the logged song time come from separate song.seek() calls. */
 const TIMING_SLACK_FRAMES = 1;
@@ -86,9 +85,6 @@ const judgeWheelTiming = (frames: number) => {
   if (f <= PRESS_WINDOW_FRAMES) return "Good";
   return "Miss";
 };
-
-const holdTickCount = (duration: number) =>
-  Math.max(Math.ceil(duration) - 1, 0) + 2;
 
 const fits = (
   judge: (frames: number) => string,

@@ -1,6 +1,6 @@
 /** Must match URLATE public/modules/pattern.js (Timing, parsePattern). */
 
-const BPM_TRIGGER = 2;
+import { BPM_TRIGGER, toNumber } from "./pattern-rules";
 
 interface BpmSegment {
   beat: number;
@@ -9,11 +9,6 @@ interface BpmSegment {
   duration: number;
   ms: number;
 }
-
-const toNumber = (value: unknown, fallback = 0) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-};
 
 const minorVersion = (pattern: Record<string, unknown>) => {
   const information = pattern.information as

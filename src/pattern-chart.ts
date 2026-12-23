@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import signale from "signale";
 
+import { BPM_TRIGGER, END_TRIGGER, toNumber } from "./pattern-rules";
 import { fetchPatternText } from "./pattern-stats";
 import { createTiming, PatternTiming } from "./pattern-timing";
 import { isRedisReady, redisClient } from "./redis";
@@ -25,17 +26,10 @@ export interface ReplayChart {
 }
 
 const CACHE_TTL_SEC = 24 * 60 * 60;
-const END_TRIGGER = 6;
-const BPM_TRIGGER = 2;
 const HOLD_NOTE = 2;
 
 export const chartCacheKey = (fileName: string, patternIndex: number) =>
   `replayChart:v2:${fileName}:${patternIndex}`;
-
-const toNumber = (value: unknown, fallback = 0) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-};
 
 export const hashPattern = (text: string) =>
   createHash("sha256").update(text).digest("hex");

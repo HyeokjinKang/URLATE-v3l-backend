@@ -74,15 +74,10 @@ router.put("/playRecord", ...playRecordGuards, async (req, res) => {
     .select("nickname", "userid")
     .where("userid", req.session.userid);
   if (!results.length) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse(
-          "failed",
-          "Failed to Load",
-          "Failed to load data. Use /auth/status to check your status.",
-        ),
-      );
+    notFound(
+      res,
+      "Failed to load data. Use /auth/status to check your status.",
+    );
     return;
   }
 
@@ -499,11 +494,7 @@ const respondRecentPlays = (
   results: Awaited<ReturnType<typeof loadRecentPlays>>,
 ) => {
   if (results === null) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse("failed", "Failed to Load", "Cannot find user."),
-      );
+    notFound(res, "Cannot find user.");
     return;
   }
   res.status(200).json({ result: "success", results });
@@ -519,11 +510,7 @@ router.get("/recentPlays/nickname/:nickname", async (req, res) => {
   }
   const uid = await useridOf(nickname);
   if (!uid) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse("failed", "Failed to Load", "Cannot find user."),
-      );
+    notFound(res, "Cannot find user.");
     return;
   }
   respondRecentPlays(res, await loadRecentPlays(uid));

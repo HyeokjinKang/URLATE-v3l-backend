@@ -8,7 +8,7 @@ import { knex } from "../db";
 import { requireLogin } from "../middleware/require-login";
 import { countHigherRating } from "../rating-index";
 import { countFirstPlaces } from "../record";
-import { isValidSecret } from "../secret";
+import { notFound } from "../respond";
 import {
   normalizeSelectPreferences,
   readSelectPreferences,
@@ -42,15 +42,10 @@ router.get("/user", requireLogin, async (req, res) => {
     { cacheEmpty: false },
   );
   if (!results.length) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse(
-          "failed",
-          "Failed to Load",
-          "Failed to load data. Use /auth/status to check your status.",
-        ),
-      );
+    notFound(
+      res,
+      "Failed to load data. Use /auth/status to check your status.",
+    );
     return;
   }
 
@@ -105,11 +100,7 @@ const respondProfile = async (
   results: Record<string, unknown>[],
 ) => {
   if (!results.length) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse("failed", "Failed to Load", "Cannot find user."),
-      );
+    notFound(res, "Cannot find user.");
     return;
   }
 
@@ -137,11 +128,7 @@ router.get("/profile/nickname/:nickname", async (req, res) => {
   }
   const userid = await useridOf(nickname);
   if (!userid) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse("failed", "Failed to Load", "Cannot find user."),
-      );
+    notFound(res, "Cannot find user.");
     return;
   }
   await respondProfile(res, await loadProfile(userid));
@@ -160,11 +147,7 @@ router.get("/profilePic/:username", async (req, res) => {
     { cacheEmpty: false },
   );
   if (!results.length) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse("failed", "Failed to Load", "Cannot find user."),
-      );
+    notFound(res, "Cannot find user.");
     return;
   }
 
@@ -247,8 +230,9 @@ router.put("/selectPreferences", requireLogin, async (req, res) => {
 
 const PROFILE_ELEMENTS = new Set(["alias", "banner"]);
 
-router.put("/profile/:element", async (req, res) => {
-  if (!PROFILE_ELEMENTS.has(req.params.element)) {
+router.put("/profile/:element", requireLogin, async (req, res) => {
+  const element = String(req.params.element);
+  if (!PROFILE_ELEMENTS.has(element)) {
     res
       .status(400)
       .json(
@@ -261,40 +245,17 @@ router.put("/profile/:element", async (req, res) => {
     return;
   }
 
-  const isService =
-    isValidSecret(req.body.secret) && typeof req.body.userid === "string";
-  const userid: string | undefined = req.session.userid
-    ? req.session.userid
-    : isService
-      ? req.body.userid
-      : undefined;
-
-  if (!userid) {
-    res
-      .status(401)
-      .json(
-        createErrorResponse(
-          "failed",
-          "Unauthorized",
-          "Login or a valid project secret is required for this task.",
-        ),
-      );
-    return;
-  }
+  const userid = req.session.userid as string;
 
   try {
     const users = await knex("users")
       .select("ownedAlias", "banner", "nickname")
       .where("userid", userid);
     if (!users.length) {
-      res
-        .status(400)
-        .json(
-          createErrorResponse("failed", "Failed to Load", "Cannot find user."),
-        );
+      notFound(res, "Cannot find user.");
       return;
     }
-    switch (req.params.element) {
+    switch (element) {
       case "alias": {
         const ownedAlias = parseJson<number[]>(users[0].ownedAlias) ?? [];
         const selected = Number(req.body.value);
@@ -406,11 +367,7 @@ router.get("/teamProfile/:name", async (req, res) => {
     { cacheEmpty: false },
   );
   if (!results.length) {
-    res
-      .status(400)
-      .json(
-        createErrorResponse("failed", "Failed to Load", "Failed to load data."),
-      );
+    notFound(res, "Failed to load data.");
     return;
   }
   res.status(200).json({ result: "success", data: results[0].data });

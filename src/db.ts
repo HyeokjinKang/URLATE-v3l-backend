@@ -17,5 +17,3 @@ export const knex = Knex({
     acquireTimeoutMillis: 10000,
   },
 });
-
-export default knex;

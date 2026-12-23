@@ -1,23 +1,11 @@
 import signale from "signale";
 
+import { clearCaches } from "../cache";
 import { knex } from "../db";
 import { rebuild as rebuildRatingIndex } from "../rating-index";
 import { redisClient } from "../redis";
 
-const CACHE_PATTERNS = ["cache:v1:*", "cachegrp:v1:*"];
-
 const apply = process.argv.includes("--apply");
-
-const clearCaches = async () => {
-  for (const pattern of CACHE_PATTERNS) {
-    for await (const batch of redisClient.scanIterator({
-      MATCH: pattern,
-      COUNT: 1000,
-    })) {
-      if (batch.length) await redisClient.del(batch);
-    }
-  }
-};
 
 const main = async () => {
   signale.info(apply ? "Applying changes." : "Dry run. Pass --apply to write.");

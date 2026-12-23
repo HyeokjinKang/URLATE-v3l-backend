@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/HyeokjinKang/URLATE-v3l-backend/blob/master/src/schema/config.schema.json",
+  "$id": "https://github.com/HyeokjinKang/URLATE-v3l-backend/blob/main/schema/config.schema.json",
 
   "title": "URLATE Config",
   "description": "URLATE 백엔드 서버를 구동하기 위한 설정입니다.",
@@ -90,8 +90,8 @@
         "trustProxy": {
           "type": "integer",
           "minimum": 0,
-          "description": "이 서버 앞에 있는 신뢰할 수 있는 프록시의 홉 수입니다. X-Forwarded-For에서 뒤로부터 이 개수만큼을 건너뛴 주소를 클라이언트 주소로 씁니다. 실제 홉 수와 정확히 맞춰야 합니다. 적으면 레이트리밋이 프록시 주소 하나에 묶이고, 많으면 클라이언트가 헤더로 주소를 위조할 수 있습니다. 설정하지 않으면 CDN + 리버스 프록시 2홉으로 간주합니다.",
-          "examples": [2]
+          "description": "이 서버 앞에 있는 신뢰할 수 있는 프록시의 홉 수입니다. X-Forwarded-For에서 뒤로부터 이 개수만큼을 건너뛴 주소를 클라이언트 주소로 씁니다. 실제 홉 수와 정확히 맞춰야 합니다. 적으면 레이트리밋이 프록시 주소 하나에 묶이고, 많으면 클라이언트가 헤더로 주소를 위조할 수 있습니다. 설정하지 않으면 리버스 프록시 1홉으로 간주합니다.",
+          "examples": [1]
         }
       }
     },
@@ -222,7 +222,7 @@
             "tracks": {
               "type": "integer",
               "minimum": 1,
-              "description": "곡 목록(/tracks, /track) 캐시 TTL입니다.",
+              "description": "곡 목록(/tracks) 캐시 TTL입니다.",
               "examples": [600]
             },
             "trackInfo": {
@@ -375,16 +375,12 @@
 
       "type": "object",
       "additionalProperties": false,
-      "required": ["clientId", "clientSecret"],
+      "required": ["clientId"],
 
       "properties": {
         "clientId": {
           "type": "string",
           "description": "Google API 클라이언트 ID입니다."
-        },
-        "clientSecret": {
-          "type": "string",
-          "description": "Google API 클라이언트 Secret Key입니다."
         }
       }
     }
