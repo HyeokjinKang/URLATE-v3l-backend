@@ -35,7 +35,7 @@ CREATE INDEX idx_trackrecords_user_rating
   ON trackRecords (nickname, filename, difficulty, rating);
 
 -- Rated records of one user.
---   GET /bestRecords/:nickname  WHERE nickname = ? AND rating <> 0 ORDER BY difficulty DESC, rating DESC
+--   GET /bestRecords/:nickname  WHERE nickname = ? AND rating <> 0 ORDER BY rating DESC, difficulty DESC
 CREATE INDEX idx_trackrecords_user_rated
   ON trackRecords (nickname, rating);
 
