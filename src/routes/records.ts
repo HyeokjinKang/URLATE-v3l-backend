@@ -545,8 +545,8 @@ router.get("/bestRecords/:nickname", async (req, res) => {
       )
       .where("nickname", nickname)
       .whereNot("rating", 0)
-      .orderBy("difficulty", "desc")
       .orderBy("rating", "desc")
+      .orderBy("difficulty", "desc")
       .limit(10),
   );
   res.status(200).json({ result: "success", results });
