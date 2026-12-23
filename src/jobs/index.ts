@@ -17,33 +17,21 @@ const updateRankHistory = async () => {
       .select("userid", "rankHistory", "rating")
       .orderBy("rating", "desc");
     await rebuildRatingIndex(users);
+    let rank = 0;
     for (let i = 0; i < users.length; i++) {
+      const rating = Number(users[i].rating);
+      if (i === 0 || rating !== Number(users[i - 1].rating)) rank = i + 1;
       const previous = parseJson(users[i].rankHistory);
-      const history = [...(Array.isArray(previous) ? previous : []), i + 1];
+      const history = [...(Array.isArray(previous) ? previous : []), rank];
       await knex("users")
         .update({ rankHistory: JSON.stringify(history.slice(-19)) })
         .where("userid", users[i].userid);
-      let rank100 = false,
-        rank50 = false,
-        rank10 = false,
-        rank1 = false;
-      if (i < 100) {
-        rank100 = true;
-        if (i < 50) {
-          rank50 = true;
-          if (i < 10) {
-            rank10 = true;
-            if (i < 1) {
-              rank1 = true;
-            }
-          }
-        }
-      }
+      const rated = rating > 0;
       await observer(`${users[i].userid}`, "RANK", {
-        rank100,
-        rank50,
-        rank10,
-        rank1,
+        rank100: rated && rank <= 100,
+        rank50: rated && rank <= 50,
+        rank10: rated && rank <= 10,
+        rank1: rated && rank === 1,
       });
     }
     signale.info(new Date());
