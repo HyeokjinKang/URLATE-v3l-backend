@@ -222,7 +222,7 @@ router.post(
 router.post("/auth/join", async (req, res) => {
   if (!req.session.userid) {
     res
-      .status(400)
+      .status(401)
       .json(
         createErrorResponse(
           "failed",
