@@ -37,6 +37,8 @@ const idDB = {
   TOP_1: 14,
 };
 
+const RANK_ALIASES = [8, 9, 10, 11]; //8: TOP 100, 9: TOP 50, 10: TOP 10, 11: TOP 1
+
 // TODO: EZPZ and MID_GAP achievements aren't implemented yet.
 const achievedIndex = async (context: string, data?: Data) => {
   const index: Array<number> = [];
@@ -145,18 +147,17 @@ const runObserver = async (userid: string, context: string, data?: Data) => {
   // Reward
   const ownedAlias = new Set(parseJson<number[]>(userData[0].ownedAlias) ?? []);
   const banner = new Set(parseJson<string[]>(userData[0].banner) ?? []);
-  let selectedAlias = userData[0].alias;
+  let selectedAlias = Number(userData[0].alias);
   if (context === "RANK") {
-    // Rank-related aliases are IDs 8-11.
-    ownedAlias.delete(8);
-    ownedAlias.delete(9);
-    ownedAlias.delete(10);
-    ownedAlias.delete(11);
+    for (const alias of RANK_ALIASES) ownedAlias.delete(alias);
     if (index.includes(idDB.TOP_1)) ownedAlias.add(11);
     else if (index.includes(idDB.TOP_10)) ownedAlias.add(10);
     else if (index.includes(idDB.TOP_50)) ownedAlias.add(9);
     else if (index.includes(idDB.TOP_100)) ownedAlias.add(8);
-    if (!ownedAlias.has(selectedAlias)) {
+    if (
+      RANK_ALIASES.includes(selectedAlias) &&
+      !ownedAlias.has(selectedAlias)
+    ) {
       // pop() returns undefined on an empty set, which knex would reject with
       // "Undefined binding" -- fall back to the default title (0).
       selectedAlias = Array.from(ownedAlias).pop() ?? 0;
@@ -181,7 +182,9 @@ const runObserver = async (userid: string, context: string, data?: Data) => {
     achievements: JSON.stringify(Array.from(achievements)),
     ownedAlias: JSON.stringify(Array.from(ownedAlias)),
     banner: JSON.stringify(Array.from(banner)),
-    alias: selectedAlias,
+    ...(selectedAlias !== Number(userData[0].alias) && {
+      alias: selectedAlias,
+    }),
   };
 
   const unchanged =
@@ -191,7 +194,7 @@ const runObserver = async (userid: string, context: string, data?: Data) => {
       JSON.stringify(parseJson<number[]>(userData[0].ownedAlias) ?? []) &&
     updated.banner ===
       JSON.stringify(parseJson<string[]>(userData[0].banner) ?? []) &&
-    updated.alias === userData[0].alias;
+    updated.alias === undefined;
   if (unchanged && !achievementsList.length) return;
 
   if (!unchanged) {
