@@ -37,7 +37,7 @@ const idDB = {
   TOP_1: 14,
 };
 
-const RANK_ALIASES = [8, 9, 10, 11]; //8: TOP 100, 9: TOP 50, 10: TOP 10, 11: TOP 1
+export const RANK_ALIASES = [8, 9, 10, 11]; //8: TOP 100, 9: TOP 50, 10: TOP 10, 11: TOP 1
 
 // TODO: EZPZ and MID_GAP achievements aren't implemented yet.
 const achievedIndex = async (context: string, data?: Data) => {
