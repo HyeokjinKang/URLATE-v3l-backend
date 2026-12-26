@@ -35,7 +35,7 @@ const isProfileImageType = (value: string): value is ProfileImageType =>
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 0, parts: 1 },
   fileFilter: (req, file, cb) => {
     cb(null, file.mimetype.startsWith("image/"));
   },
