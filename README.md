@@ -20,7 +20,7 @@ pnpm dev
 
 `schema/config.schema.json` documents every key in `config/config.json`. After changing the schema, run `pnpm generate-types-from-schema`.
 
-There is no migration tool. Apply `schema/indexes.sql` and `schema/pattern-stats.sql` to the database by hand.
+There is no migration tool. Apply `schema/indexes.sql`, `schema/pattern-stats.sql` and `schema/track-record-rate.sql` to the database by hand.
 
 ### Scripts
 

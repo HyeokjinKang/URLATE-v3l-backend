@@ -391,6 +391,7 @@ router.put("/playRecord", ...playRecordGuards, async (req, res) => {
       difficulty,
       judge: formatJudgeString(counts),
       accuracy,
+      rate,
     });
     await markPlaySaved(session.playId);
     res.status(200).json(createSuccessResponse("success"));
