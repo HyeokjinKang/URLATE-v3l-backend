@@ -168,6 +168,7 @@ const verify = async (envelope: Envelope) => {
       difficulty: difficulty as number,
       judge: formatJudgeString(judges),
       accuracy,
+      rate,
     },
   };
 };

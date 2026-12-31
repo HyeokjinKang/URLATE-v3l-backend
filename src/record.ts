@@ -3,6 +3,7 @@ import signale from "signale";
 
 import { knex } from "./db";
 import { invalidate, invalidateGroup, keys } from "./cache";
+import { calculateRating } from "./rating";
 import { setRating } from "./rating-index";
 
 export interface RecordSubmission {
@@ -16,6 +17,7 @@ export interface RecordSubmission {
   difficulty: number;
   judge: string;
   accuracy: number;
+  rate: number;
 }
 
 // Needs the (filename, difficulty, isBest, record) index; see schema/indexes.sql.
@@ -90,12 +92,10 @@ export const submitRecord = async (submission: RecordSubmission) => {
     }
     if (!result.length) isBest = 1;
     const index = uuid();
-    let rating = Number(
-      Math.round(
-        (submission.record / 100000000) *
-          submission.accuracy *
-          submission.difficulty,
-      ),
+    let rating = calculateRating(
+      submission.accuracy,
+      submission.difficulty,
+      submission.rate,
     );
     let ratingDiff = rating;
     const ratingBest = await trx("trackRecords")
@@ -131,6 +131,7 @@ export const submitRecord = async (submission: RecordSubmission) => {
       index,
       judge: submission.judge,
       accuracy: submission.accuracy,
+      rate: submission.rate,
       rating,
     });
     let ap = 0,
