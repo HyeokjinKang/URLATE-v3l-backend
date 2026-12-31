@@ -8,6 +8,7 @@ import { rateLimit } from "./middleware/rate-limit";
 import { sessionMiddleware } from "./middleware/session";
 import { router as authRouter } from "./routes/auth";
 import { router as couponRouter } from "./routes/coupon";
+import { router as desktopRouter } from "./routes/desktop";
 import { router as miraiRouter } from "./routes/mirai";
 import { router as profileImageRouter } from "./routes/profile-image";
 import { router as rankingRouter } from "./routes/ranking";
@@ -40,6 +41,7 @@ app.get("/", (req, res) => {
 });
 
 app.use(authRouter);
+app.use(desktopRouter);
 app.use(usersRouter);
 app.use(profileImageRouter);
 app.use(tracksRouter);
